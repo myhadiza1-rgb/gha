@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Portfolio — GSAP-powered showcase of design and development work.">
+<title>Portfolio — GSAP Showcase</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+/* ============================================================================
+   RESET & TOKENS
+   ========================================================================== */
+:root{
+  --bg:#0a0a0b;
+  --bg-alt:#141416;
+  --panel:#19191b;
+  --fg:#f4f3ef;
+  --fg-dim:#96959a;
+  --fg-faint:#5c5b60;
+  --accent:#ccff33;
+  --accent-2:#8a7bff;
+  --line:rgba(244,243,239,0.1);
+  --font-display:'Space Grotesk', system-ui, sans-serif;
+  --font-body:'Inter', system-ui, sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{background:var(--bg);}
+body{
+  font-family:var(--font-body);
+  background:var(--bg);
+  color:var(--fg);
+  line-height:1.6;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,h4{font-family:var(--font-display);font-weight:600;letter-spacing:-0.02em;}
+a{color:inherit;}
+img{display:block;max-width:100%;}
+::selection{background:var(--accent);color:#0a0a0b;}
+.container{max-width:1320px;margin:0 auto;padding:0 2rem;}
+.section{padding:8rem 2rem;position:relative;}
+.eyebrow{
+  font-family:var(--font-body);
+  font-size:0.7rem;
+  letter-spacing:0.25em;
+  text-transform:uppercase;
+  color:var(--accent);
+  font-weight:600;
+  display:inline-flex;
+  align-items:center;
+  gap:0.6rem;
+}
+.eyebrow::before{content:'';width:0.4rem;height:0.4rem;background:var(--accent);border-radius:50%;}
+.section-title{
+  font-size:clamp(2.2rem,6vw,4rem);
+  line-height:1.05;
+  margin-top:1rem;
+  overflow:hidden;
+}
+.section-title .line{display:block;overflow:hidden;padding-bottom:0.05em;}
+.section-title .line span{display:inline-block;will-change:transform;}
+.section-title em{color:var(--accent);font-style:italic;}
+.section-head{margin-bottom:4rem;max-width:700px;}
+.btn{
+  display:inline-flex;
+  align-items:center;
+  gap:0.6rem;
+  padding:1rem 2rem;
+  font-family:var(--font-body);
+  font-size:0.75rem;
+  font-weight:600;
+  letter-spacing:0.12em;
+  text-transform:uppercase;
+  text-decoration:none;
+  border-radius:100px;
+  cursor:pointer;
+  border:none;
+  position:relative;
+  overflow:hidden;
+}
+.btn-solid{background:var(--accent);color:#0a0a0b;}
+.btn-outline{background:transparent;color:var(--fg);border:1px solid var(--line);}
+
+/* ============================================================================
+   CUSTOM CURSOR
+   ========================================================================== */
+.cursor-dot,.cursor-ring{
+  position:fixed;
+  top:0;left:0;
+  pointer-events:none;
+  z-index:9999;
+  border-radius:50%;
+  transform:translate(-50%,-50%);
+}
+.cursor-dot{width:6px;height:6px;background:var(--accent);}
+.cursor-ring{width:36px;height:36px;border:1px solid rgba(244,243,239,0.4);transition:width .3s,height .3s,border-color .3s,background-color .3s;}
+.cursor-ring.hover{width:64px;height:64px;background:rgba(204,255,51,0.1);border-color:var(--accent);}
+@media (hover:none),(pointer:coarse){
+  .cursor-dot,.cursor-ring{display:none;}
+}
+
+/* ============================================================================
+   PRELOADER
+   ========================================================================== */
+.preloader{
+  position:fixed;inset:0;background:var(--bg);z-index:10000;
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1.5rem;
+}
+.preloader__count{
+  font-family:var(--font-display);
+  font-size:clamp(3rem,10vw,6rem);
+  font-weight:700;
+  color:var(--fg);
+}
+.preloader__bar{width:14rem;height:2px;background:var(--line);overflow:hidden;}
+.preloader__fill{width:0%;height:100%;background:var(--accent);}
+.preloader__curtain{
+  position:fixed;inset:0;background:var(--accent);z-index:9999;
+  transform:scaleY(0);transform-origin:bottom;
+}
+
+/* ============================================================================
+   NAV
+   ========================================================================== */
+.nav{
+  position:fixed;top:0;left:0;right:0;z-index:500;
+  padding:1.75rem 2rem;
+  display:flex;align-items:center;justify-content:space-between;
+  transition:padding .4s ease;
+}
+.nav.scrolled{
+  padding:1rem 2rem;
+  background:rgba(10,10,11,0.75);
+  backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--line);
+}
+.nav__logo{font-family:var(--font-display);font-size:1.25rem;font-weight:700;text-decoration:none;}
+.nav__logo span{color:var(--accent);}
+.nav__menu{display:none;list-style:none;gap:2.5rem;align-items:center;}
+.nav__menu a{
+  font-size:0.7rem;letter-spacing:0.15em;text-transform:uppercase;
+  text-decoration:none;color:var(--fg-dim);position:relative;
+}
+.nav__menu a::after{
+  content:'';position:absolute;left:0;bottom:-0.4rem;width:0;height:1px;background:var(--accent);transition:width .3s;
+}
+.nav__menu a:hover{color:var(--fg);}
+.nav__menu a:hover::after{width:100%;}
+.nav__toggle{display:flex;flex-direction:column;gap:5px;background:none;border:none;cursor:pointer;z-index:600;}
+.nav__toggle span{width:22px;height:2px;background:var(--fg);}
+@media (min-width:900px){
+  .nav__menu{display:flex;}
+  .nav__toggle{display:none;}
+}
+
+/* ============================================================================
+   HERO
+   ========================================================================== */
+.hero{
+  min-height:100vh;
+  display:flex;flex-direction:column;justify-content:center;
+  padding:8rem 2rem 4rem;
+  position:relative;
+  overflow:hidden;
+}
+.hero__blob{
+  position:absolute;width:36rem;height:36rem;border-radius:50%;
+  background:radial-gradient(circle,rgba(204,255,51,0.18),transparent 70%);
+  filter:blur(20px);
+  top:10%;left:60%;
+  pointer-events:none;
+  z-index:0;
+}
+.hero__inner{position:relative;z-index:2;max-width:1320px;margin:0 auto;width:100%;}
+.hero__title{
+  font-size:clamp(2.8rem,9vw,6.5rem);
+  line-height:0.98;
+  font-weight:700;
+  text-transform:uppercase;
+}
+.hero__title .row{overflow:hidden;padding-bottom:0.1em;}
+.hero__title .row span{display:inline-block;will-change:transform;}
+.hero__title .accent-row span{color:var(--accent);font-style:italic;text-transform:none;font-family:var(--font-display);font-weight:600;}
+.hero__bottom{
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:2rem;
+  margin-top:3rem;
+}
+.hero__bio{max-width:380px;color:var(--fg-dim);font-size:0.9375rem;}
+.hero__cta{display:flex;gap:1rem;flex-wrap:wrap;}
+.scroll-cue{
+  position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:0.5rem;
+  color:var(--fg-faint);font-size:0.65rem;letter-spacing:0.2em;text-transform:uppercase;
+}
+.scroll-cue__line{width:1px;height:2.5rem;background:var(--fg-faint);overflow:hidden;position:relative;}
+.scroll-cue__line::after{content:'';position:absolute;top:-100%;left:0;width:100%;height:100%;background:var(--accent);animation:scrollLine 1.8s ease-in-out infinite;}
+@keyframes scrollLine{
+  0%{top:-100%;}
+  50%{top:0;}
+  100%{top:100%;}
+}
+
+/* ============================================================================
+   MARQUEE
+   ========================================================================== */
+.marquee-strip{
+  border-top:1px solid var(--line);
+  border-bottom:1px solid var(--line);
+  padding:1.75rem 0;
+  overflow:hidden;
+  transform:rotate(-1.5deg) scale(1.03);
+  background:var(--bg-alt);
+}
+.marquee-track{display:flex;white-space:nowrap;width:max-content;}
+.marquee-track span{
+  font-family:var(--font-display);
+  font-size:clamp(1.4rem,3.5vw,2.25rem);
+  font-weight:700;
+  text-transform:uppercase;
+  padding:0 2rem;
+  color:var(--fg-faint);
+  display:flex;
+  align-items:center;
+  gap:2rem;
+}
+.marquee-track span i{color:var(--accent);font-size:0.9rem;}
+
+/* ============================================================================
+   ABOUT
+   ========================================================================== */
+.about__grid{display:grid;grid-template-columns:1fr;gap:3rem;align-items:center;}
+.about__media{position:relative;overflow:hidden;border-radius:0.5rem;}
+.about__media img{width:100%;aspect-ratio:4/5;object-fit:cover;transform:scale(1.15);}
+.about__body p{color:var(--fg-dim);font-size:1rem;margin-bottom:1.25rem;max-width:520px;}
+.about__facts{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-top:2rem;}
+.fact-label{font-size:0.65rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--accent);margin-bottom:0.25rem;}
+.fact-value{font-size:0.9rem;color:var(--fg);}
+@media (min-width:900px){
+  .about__grid{grid-template-columns:0.9fr 1.1fr;}
+}
+
+/* ============================================================================
+   SERVICES — HORIZONTAL PIN
+   ========================================================================== */
+.services-wrapper{position:relative;}
+.services-track{
+  display:flex;
+  will-change:transform;
+}
+.service-panel{
+  min-width:100vw;
+  height:100vh;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  padding:2rem 2rem;
+  border-right:1px solid var(--line);
+  position:relative;
+}
+.service-panel__index{
+  font-family:var(--font-display);
+  font-size:0.8rem;
+  color:var(--fg-faint);
+  margin-bottom:1.5rem;
+}
+.service-panel h3{
+  font-size:clamp(2.4rem,6vw,4.5rem);
+  max-width:800px;
+  line-height:1.05;
+  margin-bottom:1.5rem;
+}
+.service-panel p{color:var(--fg-dim);max-width:480px;font-size:1rem;margin-bottom:1.5rem;}
+.service-panel .tag-row{display:flex;gap:0.6rem;flex-wrap:wrap;}
+.service-panel .tag{
+  font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;
+  border:1px solid var(--line);padding:0.4rem 0.9rem;border-radius:100px;color:var(--fg-dim);
+}
+.service-panel__num{
+  position:absolute;
+  right:2rem;top:50%;
+  transform:translateY(-50%);
+  font-family:var(--font-display);
+  font-size:clamp(6rem,18vw,14rem);
+  font-weight:700;
+  color:transparent;
+  -webkit-text-stroke:1px var(--line);
+  line-height:1;
+  pointer-events:none;
+}
+@media (max-width:899px){
+  .services-track{flex-direction:column;}
+  .service-panel{min-width:100%;height:auto;padding:5rem 2rem;border-right:none;border-bottom:1px solid var(--line);}
+  .service-panel__num{display:none;}
+}
+
+/* ============================================================================
+   STATS
+   ========================================================================== */
+.stats{background:var(--bg-alt);}
+.stats__grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:2rem;text-align:center;
+}
+.stat-value{
+  font-family:var(--font-display);font-size:clamp(2.5rem,6vw,4rem);font-weight:700;color:var(--accent);
+}
+.stat-label{font-size:0.7rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--fg-dim);margin-top:0.5rem;}
+
+/* ============================================================================
+   PROJECTS
+   ========================================================================== */
+.projects__grid{display:grid;grid-template-columns:1fr;gap:1.5rem;}
+@media (min-width:768px){.projects__grid{grid-template-columns:1fr 1fr;}}
+.project-card{
+  position:relative;
+  perspective:1000px;
+}
+.project-card__inner{
+  border:1px solid var(--line);
+  border-radius:0.5rem;
+  overflow:hidden;
+  background:var(--panel);
+  transform-style:preserve-3d;
+  will-change:transform;
+}
+.project-card__img{position:relative;overflow:hidden;aspect-ratio:4/3;}
+.project-card__img .clip{position:absolute;inset:0;clip-path:inset(0 0 100% 0);background:var(--accent);}
+.project-card__img img{width:100%;height:100%;object-fit:cover;}
+.project-card__body{padding:1.75rem;}
+.project-card__tags{display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.75rem;}
+.project-card__tags span{font-size:0.6rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--accent);background:rgba(204,255,51,0.08);padding:0.3rem 0.7rem;border-radius:100px;}
+.project-card__body h3{font-size:1.35rem;margin-bottom:0.5rem;}
+.project-card__body p{color:var(--fg-dim);font-size:0.875rem;}
+
+/* ============================================================================
+   FAQ
+   ========================================================================== */
+.faq__list{max-width:760px;margin:0 auto;}
+.faq-item{border-bottom:1px solid var(--line);}
+.faq-q{
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:1.5rem;
+  padding:1.75rem 0;background:none;border:none;cursor:pointer;text-align:left;
+  font-family:var(--font-display);font-size:1.1rem;color:var(--fg);
+}
+.faq-icon{width:2rem;height:2rem;border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--accent);}
+.faq-a{height:0;overflow:hidden;}
+.faq-a p{padding-bottom:1.75rem;padding-right:3rem;color:var(--fg-dim);font-size:0.9375rem;line-height:1.8;}
+
+/* ============================================================================
+   CONTACT / CTA
+   ========================================================================== */
+.cta{text-align:center;}
+.cta__title{font-size:clamp(2.5rem,9vw,7rem);line-height:1;text-transform:uppercase;}
+.cta__email{
+  display:inline-block;margin-top:2rem;font-family:var(--font-body);font-size:1rem;
+  color:var(--fg-dim);text-decoration:none;border-bottom:1px solid var(--line);padding-bottom:0.25rem;
+}
+.magnetic-wrap{display:inline-block;margin-top:3rem;}
+
+/* ============================================================================
+   FOOTER
+   ========================================================================== */
+.footer{
+  border-top:1px solid var(--line);
+  padding:2.5rem 2rem;
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;
+  font-size:0.7rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--fg-faint);
+}
+.footer__socials{display:flex;gap:1.25rem;}
+.footer__socials a{color:var(--fg-dim);text-decoration:none;font-size:0.85rem;}
+.footer__socials a:hover{color:var(--accent);}
+
+@media (max-width:767px){
+  .section{padding:5rem 1.5rem;}
+}
+</style>
+</head>
+<body>
+
+<!-- Preloader -->
+<div class="preloader" id="preloader">
+  <div class="preloader__count" id="preloaderCount">0%</div>
+  <div class="preloader__bar"><div class="preloader__fill" id="preloaderFill"></div></div>
+</div>
+<div class="preloader__curtain" id="curtain"></div>
+
+<!-- Custom cursor -->
+<div class="cursor-dot" id="cursorDot"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- Nav -->
+<header class="nav" id="nav">
+  <a href="#home" class="nav__logo">H<span>.</span></a>
+  <ul class="nav__menu">
+    <li><a href="#about" class="hoverable">About</a></li>
+    <li><a href="#services" class="hoverable">Services</a></li>
+    <li><a href="#projects" class="hoverable">Work</a></li>
+    <li><a href="#faq" class="hoverable">FAQ</a></li>
+    <li><a href="#contact" class="btn btn-solid hoverable">Let's Talk</a></li>
+  </ul>
+  <button class="nav__toggle hoverable" id="navToggle" aria-label="Toggle menu">
+    <span></span><span></span>
+  </button>
+</header>
+
+<main>
+  <!-- Hero -->
+  <section id="home" class="hero">
+    <div class="hero__blob" id="heroBlob"></div>
+    <div class="hero__inner">
+      <h1 class="hero__title">
+        <div class="row"><span>Design.</span></div>
+        <div class="row"><span>Develop.</span></div>
+        <div class="row accent-row"><span>Animate everything.</span></div>
+      </h1>
+      <div class="hero__bottom">
+        <p class="hero__bio">Placeholder copy — a portfolio built to show off motion, detail, and craft. Replace this with your own introduction.</p>
+        <div class="hero__cta">
+          <a href="#projects" class="btn btn-solid hoverable">View Work</a>
+          <a href="#contact" class="btn btn-outline hoverable">Get In Touch</a>
+        </div>
+      </div>
+    </div>
+    <div class="scroll-cue"><span>Scroll</span><div class="scroll-cue__line"></div></div>
+  </section>
+
+  <!-- Marquee -->
+  <div class="marquee-strip">
+    <div class="marquee-track" id="marqueeTrack">
+      <span>UI/UX Design <i class="fas fa-asterisk"></i></span>
+      <span>Web Development <i class="fas fa-asterisk"></i></span>
+      <span>Motion Design <i class="fas fa-asterisk"></i></span>
+      <span>Brand Identity <i class="fas fa-asterisk"></i></span>
+      <span>UI/UX Design <i class="fas fa-asterisk"></i></span>
+      <span>Web Development <i class="fas fa-asterisk"></i></span>
+      <span>Motion Design <i class="fas fa-asterisk"></i></span>
+      <span>Brand Identity <i class="fas fa-asterisk"></i></span>
+    </div>
+  </div>
+
+  <!-- About -->
+  <section id="about" class="section about">
+    <div class="container about__grid">
+      <div class="about__media">
+        <img id="aboutImg" src="https://images.pexels.com/photos/3756679/pexels-photo-3756679.jpeg?auto=compress&cs=tinysrgb&w=800" alt="About me">
+      </div>
+      <div class="about__body">
+        <span class="eyebrow">Who I Am</span>
+        <h2 class="section-title"><div class="line"><span>Placeholder</span></div><div class="line"><span>About <em>Title</em></span></div></h2>
+        <p>Placeholder bio — a multidisciplinary designer and developer with a deep love for creating digital experiences that are both visually stunning and intuitively functional.</p>
+        <p>Placeholder bio — replace this paragraph with details on your expertise, background, and the kind of work you want to be known for.</p>
+        <div class="about__facts">
+          <div><p class="fact-label">Name</p><p class="fact-value">Hadiza Mohammd Yussif</p></div>
+          <div><p class="fact-label">Based in</p><p class="fact-value">Accra, Ghana</p></div>
+          <div><p class="fact-label">Email</p><p class="fact-value">myhadiza1@gmail.com</p></div>
+          <div><p class="fact-label">Available</p><p class="fact-value">For Freelance</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Services — horizontal pinned scroll -->
+  <section id="services" class="services-wrapper">
+    <div class="services-track" id="servicesTrack">
+      <div class="service-panel">
+        <span class="service-panel__num">01</span>
+        <p class="service-panel__index">Service — 01 / 04</p>
+        <h3>UI/UX <em style="color:var(--accent);font-style:italic;">Design</em></h3>
+        <p>Placeholder description — research-driven design that balances beauty with usability, from wireframes to polished prototypes.</p>
+        <div class="tag-row"><span class="tag">Figma</span><span class="tag">Prototyping</span><span class="tag">Research</span></div>
+      </div>
+      <div class="service-panel">
+        <span class="service-panel__num">02</span>
+        <p class="service-panel__index">Service — 02 / 04</p>
+        <h3>Web <em style="color:var(--accent);font-style:italic;">Development</em></h3>
+        <p>Placeholder description — performant, accessible, and maintainable web applications built with modern technologies.</p>
+        <div class="tag-row"><span class="tag">React</span><span class="tag">TypeScript</span><span class="tag">GSAP</span></div>
+      </div>
+      <div class="service-panel">
+        <span class="service-panel__num">03</span>
+        <p class="service-panel__index">Service — 03 / 04</p>
+        <h3>Motion <em style="color:var(--accent);font-style:italic;">Design</em></h3>
+        <p>Placeholder description — scroll-driven storytelling and micro-interactions that make interfaces feel alive.</p>
+        <div class="tag-row"><span class="tag">GSAP</span><span class="tag">After Effects</span><span class="tag">Lottie</span></div>
+      </div>
+      <div class="service-panel">
+        <span class="service-panel__num">04</span>
+        <p class="service-panel__index">Service — 04 / 04</p>
+        <h3>Brand <em style="color:var(--accent);font-style:italic;">Identity</em></h3>
+        <p>Placeholder description — complete visual identity systems: logo, typography, colour palette, and guidelines.</p>
+        <div class="tag-row"><span class="tag">Illustrator</span><span class="tag">Brand</span><span class="tag">Print</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stats -->
+  <section class="section stats">
+    <div class="container stats__grid">
+      <div><p class="stat-value" data-target="2" data-suffix="+">0+</p><p class="stat-label">Years Experience</p></div>
+      <div><p class="stat-value" data-target="80" data-suffix="+">0+</p><p class="stat-label">Projects Delivered</p></div>
+      <div><p class="stat-value" data-target="20" data-suffix="+">0+</p><p class="stat-label">Happy Clients</p></div>
+      <div><p class="stat-value" data-target="98" data-suffix="%">0%</p><p class="stat-label">Client Satisfaction</p></div>
+    </div>
+  </section>
+
+  <!-- Projects -->
+  <section id="projects" class="section projects">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Selected Work</span>
+        <h2 class="section-title"><div class="line"><span>Featured</span></div><div class="line"><span><em>Projects</em></span></div></h2>
+      </div>
+      <div class="projects__grid" id="projectsGrid"></div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" class="section faq">
+    <div class="container">
+      <div class="section-head" style="margin-left:auto;margin-right:auto;text-align:center;">
+        <span class="eyebrow">Good To Know</span>
+        <h2 class="section-title"><div class="line"><span>Frequently</span></div><div class="line"><span>Asked <em>Questions</em></span></div></h2>
+      </div>
+      <div class="faq__list" id="faqList"></div>
+    </div>
+  </section>
+
+  <!-- Contact / CTA -->
+  <section id="contact" class="section cta">
+    <span class="eyebrow">Get In Touch</span>
+    <h2 class="cta__title">Let's build<br>something <em style="color:var(--accent);font-style:italic;">bold</em>.</h2>
+    <a href="mailto:myhadiza1@gmail.com" class="cta__email hoverable">myhadiza1@gmail.com</a>
+    <div class="magnetic-wrap">
+      <a href="mailto:myhadiza1@gmail.com" class="btn btn-solid hoverable magnetic">Start a Project</a>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <p>&copy; <span id="year"></span> Portfolio. All rights reserved.</p>
+  <div class="footer__socials">
+    <a href="#" class="hoverable" aria-label="GitHub"><i class="fab fa-github"></i></a>
+    <a href="#" class="hoverable" aria-label="LinkedIn"><i class="fab fa-linkedin"></i></a>
+    <a href="#" class="hoverable" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script>
+gsap.registerPlugin(ScrollTrigger);
+
+// ============================================================================
+// PLACEHOLDER DATA
+// ============================================================================
+const projects = [
+  { title: 'Lumière — Luxury E-commerce', tags: ['Figma','UI Design'], image: 'https://images.pexels.com/photos/5632379/pexels-photo-5632379.jpeg?auto=compress&cs=tinysrgb&w=800', desc: 'End-to-end UX redesign for a luxury fashion brand, increasing conversions by 38%.' },
+  { title: 'Sage — Wellness Dashboard', tags: ['React','TypeScript'], image: 'https://images.pexels.com/photos/3184338/pexels-photo-3184338.jpeg?auto=compress&cs=tinysrgb&w=800', desc: 'Interactive wellness tracking dashboard with real-time data visualisations.' },
+  { title: 'Aurore — Brand Identity', tags: ['Illustrator','Brand'], image: 'https://images.pexels.com/photos/1070534/pexels-photo-1070534.jpeg?auto=compress&cs=tinysrgb&w=800', desc: 'Complete visual identity system for a skincare startup.' },
+  { title: 'Tempo — SaaS Landing Page', tags: ['GSAP','JavaScript'], image: 'https://images.pexels.com/photos/196644/pexels-photo-196644.jpeg?auto=compress&cs=tinysrgb&w=800', desc: 'High-converting marketing site with custom scroll-driven animation.' },
+];
+
+const faqs = [
+  { q: 'How do pricing and payments work?', a: 'Placeholder answer — pricing depends on project scope. I offer clear packages and custom quotes, with a deposit required to secure your spot.' },
+  { q: 'What does your process look like?', a: 'Placeholder answer — describe your discovery, design, development, and delivery phases here.' },
+  { q: 'How long does a typical project take?', a: 'Placeholder answer — give a rough timeline range depending on project size.' },
+  { q: 'Do you offer ongoing support or retainers?', a: 'Placeholder answer — explain whether you offer maintenance, retainers, or post-launch support.' },
+];
+
+// ============================================================================
+// RENDER PROJECTS & FAQ
+// ============================================================================
+const projectsGrid = document.getElementById('projectsGrid');
+projects.forEach(p => {
+  const card = document.createElement('article');
+  card.className = 'project-card hoverable';
+  card.innerHTML = `
+    <div class="project-card__inner">
+      <div class="project-card__img">
+        <img src="${p.image}" alt="${p.title}" loading="lazy">
+        <div class="clip"></div>
+      </div>
+      <div class="project-card__body">
+        <div class="project-card__tags">${p.tags.map(t => `<span>${t}</span>`).join('')}</div>
+        <h3>${p.title}</h3>
+        <p>${p.desc}</p>
+      </div>
+    </div>
+  `;
+  projectsGrid.appendChild(card);
+});
+
+const faqList = document.getElementById('faqList');
+faqs.forEach(f => {
+  const item = document.createElement('div');
+  item.className = 'faq-item';
+  item.innerHTML = `
+    <button class="faq-q hoverable" type="button">
+      ${f.q}
+      <span class="faq-icon"><i class="fas fa-plus"></i></span>
+    </button>
+    <div class="faq-a"><p>${f.a}</p></div>
+  `;
+  faqList.appendChild(item);
+});
+
+document.getElementById('year').textContent = new Date().getFullYear();
+
+// ============================================================================
+// PRELOADER
+// ============================================================================
+const counter = { val: 0 };
+const preloaderCount = document.getElementById('preloaderCount');
+const preloaderFill = document.getElementById('preloaderFill');
+
+gsap.to(counter, {
+  val: 100,
+  duration: 1.6,
+  ease: 'power2.inOut',
+  onUpdate: () => {
+    const v = Math.round(counter.val);
+    preloaderCount.textContent = v + '%';
+    preloaderFill.style.width = v + '%';
+  },
+  onComplete: () => {
+    const tl = gsap.timeline({ onComplete: initHeroIntro });
+    tl.to('#preloader', { autoAlpha: 0, duration: 0.4 })
+      .set('#curtain', { transformOrigin: 'bottom' })
+      .fromTo('#curtain', { scaleY: 0, transformOrigin: 'bottom' }, { scaleY: 1, duration: 0.5, ease: 'power4.inOut' })
+      .to('#curtain', { scaleY: 0, transformOrigin: 'top', duration: 0.6, ease: 'power4.inOut' }, '+=0.05');
+  }
+});
+
+// ============================================================================
+// LETTER / WORD SPLIT UTILITY
+// ============================================================================
+function splitWords(el) {
+  const words = el.textContent.trim().split(' ');
+  el.innerHTML = words.map(w => `<span>${w}&nbsp;</span>`).join('');
+  return el.querySelectorAll('span');
+}
+
+document.querySelectorAll('.section-title .line span').forEach(span => {
+  const text = span.textContent;
+  span.innerHTML = '';
+  const words = text.split(' ');
+  words.forEach((w, i) => {
+    const wrap = document.createElement('span');
+    wrap.style.display = 'inline-block';
+    wrap.style.overflow = 'hidden';
+    const inner = document.createElement('span');
+    inner.style.display = 'inline-block';
+    inner.textContent = w + (i < words.length - 1 ? ' ' : '');
+    wrap.appendChild(inner);
+    span.appendChild(wrap);
+  });
+});
+
+// ============================================================================
+// HERO INTRO TIMELINE (fires after preloader curtain)
+// ============================================================================
+function initHeroIntro() {
+  gsap.set('.hero__title .row span', { yPercent: 110 });
+  gsap.set('.hero__bio, .hero__cta, .nav, .scroll-cue', { autoAlpha: 0, y: 20 });
+
+  const tl = gsap.timeline();
+  tl.to('.hero__title .row span', { yPercent: 0, duration: 1, stagger: 0.12, ease: 'power4.out' })
+    .to('.nav', { autoAlpha: 1, y: 0, duration: 0.6 }, '-=0.6')
+    .to('.hero__bio', { autoAlpha: 1, y: 0, duration: 0.6 }, '-=0.5')
+    .to('.hero__cta', { autoAlpha: 1, y: 0, duration: 0.6 }, '-=0.5')
+    .to('.scroll-cue', { autoAlpha: 1, y: 0, duration: 0.6 }, '-=0.4');
+}
+
+// ============================================================================
+// CUSTOM CURSOR
+// ============================================================================
+const cursorDot = document.getElementById('cursorDot');
+const cursorRing = document.getElementById('cursorRing');
+const isTouch = window.matchMedia('(hover: none), (pointer: coarse)').matches;
+
+if (!isTouch) {
+  const dotX = gsap.quickTo(cursorDot, 'x', { duration: 0.1, ease: 'power3' });
+  const dotY = gsap.quickTo(cursorDot, 'y', { duration: 0.1, ease: 'power3' });
+  const ringX = gsap.quickTo(cursorRing, 'x', { duration: 0.4, ease: 'power3' });
+  const ringY = gsap.quickTo(cursorRing, 'y', { duration: 0.4, ease: 'power3' });
+
+  window.addEventListener('mousemove', (e) => {
+    dotX(e.clientX); dotY(e.clientY);
+    ringX(e.clientX); ringY(e.clientY);
+  });
+
+  document.querySelectorAll('.hoverable').forEach(el => {
+    el.addEventListener('mouseenter', () => cursorRing.classList.add('hover'));
+    el.addEventListener('mouseleave', () => cursorRing.classList.remove('hover'));
+  });
+}
+
+// ============================================================================
+// MAGNETIC BUTTONS
+// ============================================================================
+document.querySelectorAll('.magnetic').forEach(el => {
+  el.addEventListener('mousemove', (e) => {
+    const rect = el.getBoundingClientRect();
+    const x = e.clientX - rect.left - rect.width / 2;
+    const y = e.clientY - rect.top - rect.height / 2;
+    gsap.to(el, { x: x * 0.4, y: y * 0.4, duration: 0.3, ease: 'power2.out' });
+  });
+  el.addEventListener('mouseleave', () => {
+    gsap.to(el, { x: 0, y: 0, duration: 0.5, ease: 'elastic.out(1, 0.4)' });
+  });
+});
+
+// ============================================================================
+// NAV SCROLL STATE + MOBILE TOGGLE
+// ============================================================================
+ScrollTrigger.create({
+  start: 40,
+  end: 99999,
+  onUpdate: (self) => {
+    document.getElementById('nav').classList.toggle('scrolled', self.scroll() > 40);
+  }
+});
+
+document.getElementById('navToggle').addEventListener('click', () => {
+  document.querySelector('.nav__menu').classList.toggle('open');
+});
+
+// ============================================================================
+// HERO BLOB PARALLAX (mouse follow)
+// ============================================================================
+if (!isTouch) {
+  const blobX = gsap.quickTo('#heroBlob', 'x', { duration: 1.2, ease: 'power3' });
+  const blobY = gsap.quickTo('#heroBlob', 'y', { duration: 1.2, ease: 'power3' });
+  window.addEventListener('mousemove', (e) => {
+    blobX((e.clientX / window.innerWidth - 0.5) * 80);
+    blobY((e.clientY / window.innerHeight - 0.5) * 80);
+  });
+}
+
+// ============================================================================
+// MARQUEE (GSAP infinite)
+// ============================================================================
+const marqueeTween = gsap.to('#marqueeTrack', {
+  xPercent: -50,
+  repeat: -1,
+  duration: 18,
+  ease: 'none'
+});
+document.querySelector('.marquee-strip').addEventListener('mouseenter', () => marqueeTween.timeScale(0.15));
+document.querySelector('.marquee-strip').addEventListener('mouseleave', () => marqueeTween.timeScale(1));
+
+// ============================================================================
+// SECTION TITLE REVEAL (scroll-triggered)
+// ============================================================================
+document.querySelectorAll('.section-title').forEach(title => {
+  gsap.from(title.querySelectorAll('.line > span > span'), {
+    yPercent: 110,
+    duration: 0.9,
+    stagger: 0.08,
+    ease: 'power4.out',
+    scrollTrigger: { trigger: title, start: 'top 85%' }
+  });
+});
+
+// ============================================================================
+// ABOUT PARALLAX
+// ============================================================================
+gsap.to('#aboutImg', {
+  yPercent: -12,
+  ease: 'none',
+  scrollTrigger: { trigger: '.about', start: 'top bottom', end: 'bottom top', scrub: true }
+});
+gsap.from('.about__facts > div', {
+  autoAlpha: 0, y: 20, duration: 0.6, stagger: 0.1,
+  scrollTrigger: { trigger: '.about__facts', start: 'top 85%' }
+});
+
+// ============================================================================
+// SERVICES — HORIZONTAL PIN (desktop only)
+// ============================================================================
+ScrollTrigger.matchMedia({
+  '(min-width: 900px)': function () {
+    const track = document.getElementById('servicesTrack');
+    const panels = gsap.utils.toArray('.service-panel');
+    gsap.to(track, {
+      x: () => -(track.scrollWidth - window.innerWidth),
+      ease: 'none',
+      scrollTrigger: {
+        trigger: '.services-wrapper',
+        start: 'top top',
+        end: () => '+=' + (track.scrollWidth - window.innerWidth),
+        scrub: 1,
+        pin: true,
+        invalidateOnRefresh: true
+      }
+    });
+  }
+});
+
+// ============================================================================
+// STATS COUNTERS
+// ============================================================================
+document.querySelectorAll('.stat-value').forEach(el => {
+  const target = parseFloat(el.dataset.target);
+  const suffix = el.dataset.suffix || '';
+  const obj = { val: 0 };
+  ScrollTrigger.create({
+    trigger: el,
+    start: 'top 85%',
+    once: true,
+    onEnter: () => {
+      gsap.to(obj, {
+        val: target,
+        duration: 1.6,
+        ease: 'power3.out',
+        onUpdate: () => { el.textContent = Math.round(obj.val) + suffix; }
+      });
+    }
+  });
+});
+
+// ============================================================================
+// PROJECT CARDS — REVEAL + TILT
+// ============================================================================
+gsap.utils.toArray('.project-card').forEach((card, i) => {
+  const clip = card.querySelector('.clip');
+  gsap.from(card, {
+    autoAlpha: 0, y: 40, duration: 0.7, ease: 'power3.out',
+    scrollTrigger: { trigger: card, start: 'top 88%' }
+  });
+  gsap.to(clip, {
+    clipPath: 'inset(100% 0 0 0)',
+    duration: 0.8,
+    ease: 'power4.inOut',
+    scrollTrigger: { trigger: card, start: 'top 80%' }
+  });
+
+  const inner = card.querySelector('.project-card__inner');
+  card.addEventListener('mousemove', (e) => {
+    const rect = card.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width - 0.5;
+    const py = (e.clientY - rect.top) / rect.height - 0.5;
+    gsap.to(inner, { rotateY: px * 10, rotateX: -py * 10, duration: 0.4, ease: 'power2.out' });
+  });
+  card.addEventListener('mouseleave', () => {
+    gsap.to(inner, { rotateY: 0, rotateX: 0, duration: 0.6, ease: 'power3.out' });
+  });
+});
+
+// ============================================================================
+// FAQ ACCORDION (GSAP height animation)
+// ============================================================================
+document.querySelectorAll('.faq-q').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const item = btn.closest('.faq-item');
+    const answer = item.querySelector('.faq-a');
+    const icon = item.querySelector('.faq-icon i');
+    const isOpen = item.classList.contains('open');
+
+    document.querySelectorAll('.faq-item.open').forEach(openItem => {
+      if (openItem !== item) {
+        openItem.classList.remove('open');
+        gsap.to(openItem.querySelector('.faq-a'), { height: 0, duration: 0.4, ease: 'power3.inOut' });
+        gsap.to(openItem.querySelector('.faq-icon i'), { rotate: 0, duration: 0.3 });
+      }
+    });
+
+    if (isOpen) {
+      item.classList.remove('open');
+      gsap.to(answer, { height: 0, duration: 0.4, ease: 'power3.inOut' });
+      gsap.to(icon, { rotate: 0, duration: 0.3 });
+    } else {
+      item.classList.add('open');
+      gsap.set(answer, { height: 'auto' });
+      const h = answer.offsetHeight;
+      gsap.fromTo(answer, { height: 0 }, { height: h, duration: 0.5, ease: 'power3.inOut' });
+      gsap.to(icon, { rotate: 45, duration: 0.3 });
+    }
+  });
+});
+
+// ============================================================================
+// FADE-UP UTILITY FOR REMAINING ELEMENTS
+// ============================================================================
+gsap.from('.eyebrow', {
+  autoAlpha: 0, y: 15, duration: 0.6,
+  scrollTrigger: { trigger: '.eyebrow', start: 'top 90%' }
+});
+
+ScrollTrigger.refresh();
+</script>
+</body>
+</html>
